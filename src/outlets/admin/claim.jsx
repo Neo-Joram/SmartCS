@@ -7,6 +7,7 @@ import {
   FileTextOutlined,
   IssuesCloseOutlined,
   ReloadOutlined,
+  ExportOutlined,
 } from "@ant-design/icons";
 import {
   Badge,
@@ -26,11 +27,13 @@ import {
 } from "antd";
 import moment from "moment";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import { AppContext } from "../../appProvider";
 import { ClaimWork } from "../../components";
 import { API_ENDPOINTS } from "../../config/api";
 
 export default function ClaimManagementPage() {
+  const { showDrawer } = useOutletContext();
   const { fetchData, putData, deleteData, isLoading, user } =
     useContext(AppContext);
   const [form] = Form.useForm();
@@ -181,15 +184,26 @@ export default function ClaimManagementPage() {
 
   const OperationsSlot = {
     right: (
-      <Button
-        icon={<ReloadOutlined />}
-        onClick={() => {
-          setDataLoaded(false);
-          fetchClaims();
-        }}
-        loading={isLoading}
-        disabled={initialLoading}
-      />
+      <Space>
+        <Button
+          icon={<ExportOutlined />}
+          onClick={() =>
+            showDrawer("export", { items: filteredPayload, dataType: "claims" })
+          }
+          disabled={!dataLoaded || payload.length === 0}
+        >
+          Export
+        </Button>
+        <Button
+          icon={<ReloadOutlined />}
+          onClick={() => {
+            setDataLoaded(false);
+            fetchClaims();
+          }}
+          loading={isLoading}
+          disabled={initialLoading}
+        />
+      </Space>
     ),
   };
 

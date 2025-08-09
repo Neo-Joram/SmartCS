@@ -264,7 +264,12 @@ export default function Hospitals() {
             icon={<ExportOutlined />}
             type="text"
             className="py-5 rounded-none"
-            onClick={() => showDrawer("export", { items: hospitalDataWithKey })}
+            onClick={() =>
+              showDrawer("export", {
+                items: hospitalDataWithKey,
+                dataType: "hospitals",
+              })
+            }
           >
             Export Hospitals
           </Button>

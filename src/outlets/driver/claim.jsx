@@ -83,7 +83,8 @@ export default function Claim() {
             icon={<ReloadOutlined />}
             type="text"
             className="py-5 rounded-none mb:hidden"
-            onClick={() => {}}
+            onClick={fetch}
+            loading={isLoading}
           >
             Refresh
           </Button>

@@ -47,32 +47,48 @@ export default function DrHome() {
   const imgURL =
     "https://images.pexels.com/photos/125514/pexels-photo-125514.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1";
 
-  const news = [
+  const aboutUsInfo = [
     {
-      title: "New office opening",
+      title: "About SmartClaimSystem",
       description:
-        "We are excited to announce the opening of our new office in downtown.",
-      author: "Jane Doe",
-      image: imgURL,
+        "SmartClaimSystem is Rwanda's leading transport claims management platform, designed to provide efficient, transparent, and fair resolution of transport-related issues.",
+      icon: "🏛️",
+      category: "Platform Overview",
     },
     {
-      title: "Employee of the month",
+      title: "Our Mission",
       description:
-        "Congratulations to John Smith for being the employee of the month.",
-      author: "HR Team",
-      image: imgURL,
+        "To revolutionize transport claim management in Rwanda by providing a digital platform that ensures quick, fair, and transparent resolution of claims.",
+      icon: "🎯",
+      category: "Mission & Vision",
     },
     {
-      title: "Annual company picnic",
-      description: "Join us for our annual company picnic at the central park.",
-      author: "Event Coordinator",
-      image: imgURL,
+      title: "24/7 Support",
+      description:
+        "Our dedicated support team is available around the clock to assist you with any questions or concerns about your claims.",
+      icon: "🕐",
+      category: "Customer Support",
     },
     {
-      title: "New product launch",
-      description: "We are thrilled to launch our new product line next month.",
-      author: "Marketing Team",
-      image: imgURL,
+      title: "Secure & Reliable",
+      description:
+        "Your data is protected with enterprise-grade security, and our platform maintains 99.9% uptime for your peace of mind.",
+      icon: "🔒",
+      category: "Security & Trust",
+    },
+    {
+      title: "Partnership with RURA",
+      description:
+        "Officially partnered with Rwanda Utilities Regulatory Authority to ensure compliance and regulatory oversight of all claims.",
+      icon: "🤝",
+      category: "Official Partnership",
+    },
+    {
+      title: "Fast Resolution",
+      description:
+        "Most claims are processed within 48-72 hours, with emergency claims receiving priority handling for immediate resolution.",
+      icon: "⚡",
+      category: "Service Guarantee",
     },
   ];
 
@@ -211,33 +227,54 @@ export default function DrHome() {
         </div>
 
         <div className="text-left flex flex-col gap-1 mt-10 mb-2 pb-2 border-b">
-          <span className="text-2xl font-semibold">Company news</span>
+          <span className="text-2xl font-semibold">About SmartClaimSystem</span>
+          <span className="text-sm text-gray-600">
+            Learn more about our platform and services
+          </span>
         </div>
 
-        <Flex className="grid grid-cols-1 mb:grid-cols-1 tb:grid-cols-2 lp:grid-cols-2 ds:grid-cols-3 gap-4 py-4">
-          {news.map((item, index) => (
-            <>
-              <Flex className="gap-3" key={index}>
-                <div className="w-32">
-                  <Image src={item.image} style={{ borderRadius: 6 }} />
+        <div className="grid grid-cols-1 mb:grid-cols-1 tb:grid-cols-2 lp:grid-cols-2 ds:grid-cols-3 gap-4 py-4">
+          {aboutUsInfo.map((item, index) => (
+            <Card
+              key={index}
+              hoverable
+              className="transition-all duration-300 hover:shadow-lg hover:-translate-y-1 border-l-4 border-blue-400"
+            >
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">{item.icon}</span>
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-gray-800 line-clamp-1">
+                      {item.title}
+                    </h3>
+                    <span className="text-xs text-blue-600 font-medium">
+                      {item.category}
+                    </span>
+                  </div>
                 </div>
-                <Flex vertical className="w-3/4 text-left gap-1">
-                  <span className="line-clamp-2 font-semibold">
-                    {item.title}
-                  </span>
-                  <span className="line-clamp-1 text-xs text-gray-500">
-                    {item.description}
-                  </span>
-                  <small className="font-semibold">{item.author}</small>
-                </Flex>
-              </Flex>
-              <Divider
-                type="horizontal"
-                className="my-0 bg-black/10 hidden mb:block"
-              />
-            </>
+                <p className="text-sm text-gray-600 text-justify line-clamp-3">
+                  {item.description}
+                </p>
+              </div>
+            </Card>
           ))}
-        </Flex>
+        </div>
+
+        <div className="mt-6 p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border border-blue-200">
+          <div className="flex items-center gap-3 mb-3">
+            <span className="text-2xl">📞</span>
+            <h3 className="text-lg font-semibold text-gray-800">Need Help?</h3>
+          </div>
+          <p className="text-sm text-gray-700 mb-3">
+            If you have any questions or need assistance with your claims, our
+            support team is here to help.
+          </p>
+          <div className="flex flex-wrap gap-2 text-xs">
+            <Tag color="blue">Email: support@smartclaimsystem.rw</Tag>
+            <Tag color="green">Phone: +250 788 123 456</Tag>
+            <Tag color="purple">Hours: 24/7</Tag>
+          </div>
+        </div>
       </div>
     </div>
   );

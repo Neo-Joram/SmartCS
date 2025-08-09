@@ -75,6 +75,7 @@ export default function AdminLayout() {
   const [drawerAction, setDrawerAction] = useState("review");
   const [selectedClaim, setSelectedClaim] = useState(null);
   const [exportData, setExportData] = useState([]);
+  const [exportDataType, setExportDataType] = useState(null);
 
   const showDrawer = (action, data = null) => {
     setOpen(true);
@@ -85,15 +86,27 @@ export default function AdminLayout() {
     if (data?.items) {
       setExportData(data.items);
     }
+    if (data?.dataType) {
+      setExportDataType(data.dataType);
+    }
     const currentPage = location.pathname.split("/")[2];
     if (action === "review") {
       setDrawerTitle("Review & Manage " + currentPage);
     } else if (action === "add") {
-      setDrawerTitle("Add " + currentPage);
+      setDrawerTitle(
+        "Add New " +
+          currentPage?.charAt(0).toUpperCase() +
+          currentPage?.slice(1)
+      );
     } else if (action === "delete") {
       setDrawerTitle("Delete " + currentPage);
+    } else if (action === "export") {
+      setDrawerTitle(
+        "📊 Export " +
+          (currentPage === "reports" ? "Analytics Report" : currentPage)
+      );
     } else {
-      setDrawerTitle("Export " + currentPage);
+      setDrawerTitle("Action: " + currentPage);
     }
   };
   const onClose = () => {
@@ -253,7 +266,7 @@ export default function AdminLayout() {
             <DeleteData />
           ) : drawerAction === "export" ? (
             <ExportReport
-              dataType={location.pathname.split("/")[2]}
+              dataType={exportDataType || location.pathname.split("/")[2]}
               items={exportData}
             />
           ) : (

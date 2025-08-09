@@ -64,7 +64,7 @@ export default function HspDashboard() {
         (claim) => claim.status === "REJECTED"
       );
 
-      const recentClaims = onlyHospitalClaims.slice(0, 5);
+      const recentClaims = onlyHospitalClaims.slice(0, 10); // Show more recent claims for hospitals
 
       const totalProcessed = approvedClaims.length + rejectedClaims.length;
       const approvalRate =

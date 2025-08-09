@@ -137,56 +137,75 @@ export default function Notifications({ onClaimClick }) {
 
       <div className="max-h-96 overflow-y-auto">
         {notifications.length === 0 ? (
-          <Empty description="No notifications" className="py-8" />
+          <div className="text-center py-8">
+            <div className="text-4xl mb-3">🔔</div>
+            <Empty
+              description={
+                <div>
+                  <p className="text-gray-600 mb-2">No notifications yet</p>
+                  <p className="text-xs text-gray-400">
+                    You'll be notified about claim updates here
+                  </p>
+                </div>
+              }
+            />
+          </div>
         ) : (
           <List
-            dataSource={notifications}
+            dataSource={notifications.slice(0, 10)} // Show only latest 10 notifications
             renderItem={(item) => (
               <List.Item
-                className={`cursor-pointer hover:bg-gray-50 transition-colors ${
-                  !item.isRead ? "bg-blue-50 border-l-4 border-blue-400" : ""
-                }`}
+                className={`cursor-pointer hover:bg-gray-50 transition-all duration-200 ${
+                  !item.isRead
+                    ? "bg-blue-50 border-l-4 border-blue-400 shadow-sm"
+                    : "hover:shadow-sm"
+                } px-3 py-2`}
                 onClick={() => handleNotificationClick(item)}
               >
                 <List.Item.Meta
                   avatar={
-                    <div className="text-lg">
+                    <div className="text-lg bg-white rounded-full w-10 h-10 flex items-center justify-center shadow-sm border">
                       {getNotificationIcon(item.type)}
                     </div>
                   }
                   title={
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-start justify-between">
                       <span
-                        className={
+                        className={`text-sm leading-tight ${
                           !item.isRead
                             ? "font-semibold text-blue-800"
-                            : "text-gray-700"
-                        }
+                            : "font-medium text-gray-700"
+                        }`}
                       >
                         {item.title || "Notification"}
                       </span>
-                      {!item.isRead && <Badge status="processing" />}
+                      <div className="flex items-center gap-1 ml-2">
+                        {!item.isRead && (
+                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        )}
+                      </div>
                     </div>
                   }
                   description={
-                    <div>
+                    <div className="mt-1">
                       <Text
-                        className={`text-sm ${
+                        className={`text-xs leading-relaxed ${
                           !item.isRead ? "text-blue-700" : "text-gray-600"
                         }`}
                       >
                         {item.message}
                       </Text>
-                      <br />
-                      <div className="flex justify-between items-center mt-1">
+                      <div className="flex justify-between items-center mt-2">
                         <Text type="secondary" className="text-xs">
-                          {moment(item.createdAt).fromNow()}
+                          {moment(item.createdAt).format("MMM DD, HH:mm")}
                         </Text>
                         {item.relatedClaim && (
-                          <Text type="secondary" className="text-xs">
-                            <EyeOutlined /> Claim #
-                            {item.relatedClaim.id?.toString().slice(-6)}
-                          </Text>
+                          <div className="flex items-center gap-1">
+                            <EyeOutlined className="text-xs" />
+                            <Text type="secondary" className="text-xs">
+                              #{item.relatedClaim.id?.toString().slice(-6)}
+                            </Text>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -195,6 +214,13 @@ export default function Notifications({ onClaimClick }) {
               </List.Item>
             )}
           />
+        )}
+        {notifications.length > 10 && (
+          <div className="text-center py-2 border-t bg-gray-50">
+            <Text type="secondary" className="text-xs">
+              Showing latest 10 notifications
+            </Text>
+          </div>
         )}
       </div>
     </div>

@@ -419,7 +419,12 @@ export default function Users() {
               </Badge>
               <Button
                 icon={<ExportOutlined />}
-                onClick={() => showDrawer("export", { items: filteredPayload })}
+                onClick={() =>
+                  showDrawer("export", {
+                    items: filteredPayload,
+                    dataType: "users",
+                  })
+                }
               >
                 Export
               </Button>

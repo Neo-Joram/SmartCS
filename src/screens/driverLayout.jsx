@@ -35,6 +35,17 @@ export default function DriverLayout() {
   const [drawerItem, setDrawerItem] = useState({});
   const [exportItems, setExportItems] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  // Handle window resize for responsive drawer
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   const handleScroll = (e) => {
     const scrollTop = e.target.scrollTop;
@@ -112,10 +123,10 @@ export default function DriverLayout() {
             <AdvancedSearch setSearchQuery={setSearchQuery} />
             <ThemeToggle />
             <Popover
-              placement="bottomRight"
+              placement="bottom"
               content={<Notifications onClaimClick={handleClaimClick} />}
               trigger="click"
-              overlayClassName="notification-popover"
+              getPopupContainer={() => document.body}
             >
               <Badge count={unreadCount} size="small">
                 <Avatar
@@ -129,6 +140,7 @@ export default function DriverLayout() {
               placement="bottomRight"
               content={<AdvancedMenu items={driverMenu} />}
               trigger="click"
+              getPopupContainer={() => document.body}
             >
               <Avatar
                 size={32}
@@ -140,6 +152,7 @@ export default function DriverLayout() {
               content={<ProfileContent />}
               trigger="click"
               placement="bottomRight"
+              getPopupContainer={() => document.body}
             >
               <Avatar
                 size={32}
@@ -159,9 +172,9 @@ export default function DriverLayout() {
               borderRadius: borderRadiusLG,
             }}
             onScroll={handleScroll}
-            className={`px-6 pb-6 mb:px-0 ${
+            className={`px-6 pb-6 mb:px-4 ${
               scrolling ? "pt-0" : "pt-6"
-            } mx-12 mt-6 mb:mx-0 mb:mt-2 z-0`}
+            } mx-12 mt-6 mb:mx-2 mb:mt-2 z-0`}
           >
             <Outlet context={{ searchQuery, showDrawer }} />
           </div>
@@ -181,7 +194,12 @@ export default function DriverLayout() {
           onClose={onClose}
           open={open}
           getContainer={false}
+          placement="right"
           className="border-none"
+          width={isMobile ? "95%" : "450"}
+          zIndex={1000}
+          maskClosable={true}
+          destroyOnClose={true}
         >
           {drawerTitle.includes("Create") ? (
             <NewClaim />

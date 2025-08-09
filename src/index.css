@@ -23,6 +23,78 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Mobile responsive improvements */
+@media (max-width: 768px) {
+  .ant-drawer {
+    width: 95% !important;
+    max-width: 400px !important;
+  }
+
+  .ant-popover {
+    max-width: 90vw !important;
+  }
+
+  .notification-popover .ant-popover-content {
+    max-width: 90vw !important;
+    margin: 0 auto;
+  }
+
+  /* Fix drawer positioning on mobile */
+  .ant-drawer-content-wrapper {
+    position: fixed !important;
+  }
+
+  .ant-drawer-wrapper-body {
+    overflow: auto;
+  }
+}
+
+/* Better popover and drawer z-index management */
+.ant-popover {
+  z-index: 1048;
+}
+
+.notification-popover {
+  z-index: 1050 !important;
+}
+
+.ant-drawer {
+  z-index: 1000;
+}
+
+.ant-drawer-mask {
+  z-index: 999;
+}
+
+/* Enhanced mobile padding */
+@media (max-width: 768px) {
+  .mobile-padding {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+}
+
+/* Drawer content styling */
+.ant-drawer-body {
+  padding: 16px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* Steps component enhancements */
+.ant-steps-vertical
+  > .ant-steps-item
+  > .ant-steps-item-container
+  > .ant-steps-item-content {
+  min-height: 48px;
+}
+
+.ant-steps-item-description {
+  margin-top: 4px !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+
 /* Custom animations for landing page */
 @keyframes fadeInUp {
   from {
