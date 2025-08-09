@@ -1,0 +1,17 @@
+export { default as LoginCpt } from "./login";
+export { default as RegisterCpt } from "./register";
+export { default as AdvancedSearch } from "./advancedSearch";
+export { default as SampleClaims } from "./sampleClaims";
+export { default as SampleFeedbacks } from "./sampleFeedbacks";
+export { default as ProfileContent } from "./profileContent";
+export { default as ClaimReview } from "./claimReview";
+export { default as NewClaim } from "./newClaim";
+export { default as ClaimWork } from "./claimWork";
+export { default as UploadFile } from "./uploadFile";
+export { default as AddHospital } from "./addHospital";
+export { default as ExportReport } from "./export";
+export { default as DeleteData } from "./deleteData";
+export { default as Notifications } from "./notifications";
+export { default as Settings } from "./settings";
+export { default as StatCard } from "./statCard";
+export { default as ThemeToggle } from "./themeToggle";
