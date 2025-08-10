@@ -4,6 +4,8 @@ import {
   EyeOutlined,
   FileTextOutlined,
   ReloadOutlined,
+  DownloadOutlined,
+  FileOutlined,
 } from "@ant-design/icons";
 import {
   Button,
@@ -17,11 +19,15 @@ import {
   Space,
   Table,
   Tag,
+  List,
+  Upload,
 } from "antd";
 import moment from "moment";
 import { useContext, useEffect, useState } from "react";
 import { AppContext } from "../../appProvider";
 import { API_ENDPOINTS } from "../../config/api";
+import UploadFile from "../../components/uploadFile";
+import { fileService } from "../../services/fileService";
 
 const { TextArea } = Input;
 
@@ -33,6 +39,10 @@ export default function Approvals() {
   const [isApprovalModalVisible, setIsApprovalModalVisible] = useState(false);
   const [approvalType, setApprovalType] = useState("");
   const [form] = Form.useForm();
+  const [hospitalFileList, setHospitalFileList] = useState([]);
+  const [claimFiles, setClaimFiles] = useState([]);
+  const [previewFile, setPreviewFile] = useState(null);
+  const [isPreviewVisible, setIsPreviewVisible] = useState(false);
 
   useEffect(() => {
     fetchClaims();
@@ -70,12 +80,19 @@ export default function Approvals() {
   const handleApproval = async (values) => {
     try {
       const status = approvalType === "approve" ? "APPROVED" : "REJECTED";
+
+      // Get uploaded hospital document file IDs
+      const hospitalFileIds = hospitalFileList
+        .filter((file) => file.response?.id)
+        .map((file) => file.response.id);
+
       const response = await putData(
         API_ENDPOINTS.CLAIM_BY_ID(selectedClaim.id),
         {
           ...selectedClaim,
           status,
           hospitalNotes: values.notes,
+          hospitalDocuments: hospitalFileIds, // Include uploaded hospital documents
           reviewedAt: new Date().toISOString(),
           updatedBy: user, // Include the hospital user who updated the claim
         }
@@ -85,6 +102,7 @@ export default function Approvals() {
         message.success(`Claim ${status.toLowerCase()} successfully`);
         setIsApprovalModalVisible(false);
         setSelectedClaim(null);
+        setHospitalFileList([]);
         form.resetFields();
         fetchClaims();
       } else {
@@ -95,9 +113,74 @@ export default function Approvals() {
     }
   };
 
+  const loadClaimFiles = async (claimId) => {
+    try {
+      const files = await fileService.getFilesByClaimId(claimId);
+
+      // Process files to ensure proper structure
+      const processedFiles = files.map((file) => ({
+        id: file.id,
+        originalFileName: file.originalFileName, // Use real filename from backend
+        fileName: file.fileName,
+        fileSize: file.fileSize,
+        fileType: file.fileType,
+        category: file.category,
+        uploadedAt: file.uploadedAt,
+        filePath: file.filePath,
+        uploadedBy: file.uploadedBy,
+      }));
+
+      setClaimFiles(processedFiles);
+    } catch (error) {
+      console.error("HospitalApprovals: Error loading claim files:", error);
+      setClaimFiles([]);
+    }
+  };
+
+  // Handle file download using filename-based approach
+  const handleFileDownload = async (file) => {
+    if (!file || !file.fileName) {
+      message.error("Invalid file data - missing filename");
+      return;
+    }
+
+    try {
+      // Use fileName (stored filename) for download
+      await fileService.downloadFile(file.id, file.fileName);
+      message.success(`Downloaded ${file.originalFileName || file.fileName}`);
+    } catch (error) {
+      console.error("Error downloading file:", error);
+      message.error("Failed to download file");
+    }
+  };
+
+  // Handle file preview
+  const handleFilePreview = (file) => {
+    setPreviewFile(file);
+    setIsPreviewVisible(true);
+  };
+
+  // Check if file can be previewed
+  const canPreview = (fileType) => {
+    const previewableTypes = [
+      "pdf",
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/gif",
+      "text/plain",
+    ];
+    return previewableTypes.some((type) =>
+      fileType?.toLowerCase().includes(type)
+    );
+  };
+
   const showClaimDetails = (claim) => {
     setSelectedClaim(claim);
     setIsModalVisible(true);
+    if (claim.id) {
+      loadClaimFiles(claim.id);
+    }
   };
 
   const showApprovalModal = (claim, type) => {
@@ -110,6 +193,10 @@ export default function Approvals() {
     setIsModalVisible(false);
     setIsApprovalModalVisible(false);
     setSelectedClaim(null);
+    setHospitalFileList([]);
+    setClaimFiles([]);
+    setIsPreviewVisible(false);
+    setPreviewFile(null);
     form.resetFields();
   };
 
@@ -304,9 +391,6 @@ export default function Approvals() {
               <Descriptions.Item label="Submitted">
                 {moment(selectedClaim.createdAt).format("YYYY-MM-DD HH:mm")}
               </Descriptions.Item>
-              <Descriptions.Item label="User">
-                {selectedClaim.user?.fullName}
-              </Descriptions.Item>
               <Descriptions.Item label="Location">
                 {selectedClaim.location}
               </Descriptions.Item>
@@ -330,17 +414,149 @@ export default function Approvals() {
               <p>{selectedClaim.description}</p>
             </div>
 
-            {selectedClaim.evidences && selectedClaim.evidences.length > 0 && (
+            {/* Evidence Files Section */}
+            <div className="mt-4">
+              <h3 className="font-semibold mb-2">Evidence Files</h3>
+              {claimFiles.filter((f) => f.category === "evidence").length >
+              0 ? (
+                <List
+                  size="small"
+                  bordered
+                  dataSource={claimFiles.filter(
+                    (f) => f.category === "evidence"
+                  )}
+                  renderItem={(file) => (
+                    <List.Item
+                      actions={[
+                        canPreview(file.fileType) &&
+                          !file.filePath?.startsWith("legacy/") && (
+                            <Button
+                              type="text"
+                              size="small"
+                              icon={<EyeOutlined />}
+                              onClick={() => handleFilePreview(file)}
+                              title="Preview"
+                            >
+                              Preview
+                            </Button>
+                          ),
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<DownloadOutlined />}
+                          onClick={() => handleFileDownload(file)}
+                          title={
+                            file.filePath?.startsWith("legacy/")
+                              ? "Legacy file - download not available"
+                              : "Download"
+                          }
+                          disabled={file.filePath?.startsWith("legacy/")}
+                        >
+                          Download
+                        </Button>,
+                      ].filter(Boolean)}
+                    >
+                      <List.Item.Meta
+                        avatar={<FileOutlined />}
+                        title={
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "8px",
+                            }}
+                          >
+                            {file.originalFileName}
+                            {file.filePath?.startsWith("legacy/") && (
+                              <span
+                                style={{
+                                  fontSize: "10px",
+                                  backgroundColor: "#faad14",
+                                  color: "white",
+                                  padding: "2px 6px",
+                                  borderRadius: "4px",
+                                  fontWeight: "bold",
+                                }}
+                              >
+                                LEGACY
+                              </span>
+                            )}
+                          </div>
+                        }
+                        description={
+                          file.filePath?.startsWith("legacy/")
+                            ? "Legacy file from old system • Download not available"
+                            : `${fileService.formatFileSize(
+                                file.fileSize
+                              )} • ${new Date(
+                                file.uploadedAt
+                              ).toLocaleDateString()} • ${file.fileType}`
+                        }
+                      />
+                    </List.Item>
+                  )}
+                />
+              ) : (
+                <div className="text-gray-500 italic text-center py-2 border rounded">
+                  No evidence files found
+                </div>
+              )}
+            </div>
+
+            {/* Hospital Documents Section */}
+            {claimFiles.filter((f) => f.category === "hospital_document")
+              .length > 0 && (
               <div className="mt-4">
-                <h3 className="font-semibold mb-2">Evidence Files</h3>
-                <ul>
-                  {selectedClaim.evidences.map((evidence, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      <FileTextOutlined />
-                      <span>{evidence}</span>
-                    </li>
-                  ))}
-                </ul>
+                <h3 className="font-semibold mb-2">Hospital Documents</h3>
+                <List
+                  size="small"
+                  bordered
+                  dataSource={claimFiles.filter(
+                    (f) => f.category === "hospital_document"
+                  )}
+                  renderItem={(file) => (
+                    <List.Item
+                      actions={[
+                        canPreview(file.fileType) &&
+                          !file.filePath?.startsWith("legacy/") && (
+                            <Button
+                              type="text"
+                              size="small"
+                              icon={<EyeOutlined />}
+                              onClick={() => handleFilePreview(file)}
+                              title="Preview"
+                            >
+                              Preview
+                            </Button>
+                          ),
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<DownloadOutlined />}
+                          onClick={() => handleFileDownload(file)}
+                          title={
+                            file.filePath?.startsWith("legacy/")
+                              ? "Legacy file - download not available"
+                              : "Download"
+                          }
+                          disabled={file.filePath?.startsWith("legacy/")}
+                        >
+                          Download
+                        </Button>,
+                      ].filter(Boolean)}
+                    >
+                      <List.Item.Meta
+                        avatar={<FileOutlined style={{ color: "#52c41a" }} />}
+                        title={file.originalFileName}
+                        description={`${fileService.formatFileSize(
+                          file.fileSize
+                        )} • ${new Date(
+                          file.uploadedAt
+                        ).toLocaleDateString()} • ${file.fileType}`}
+                      />
+                    </List.Item>
+                  )}
+                />
               </div>
             )}
           </div>
@@ -380,6 +596,27 @@ export default function Approvals() {
             />
           </Form.Item>
 
+          {approvalType === "approve" && (
+            <Form.Item label="Hospital Documents (Optional)">
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                <UploadFile
+                  setFileList={setHospitalFileList}
+                  claimId={selectedClaim?.id}
+                  category="hospital_document"
+                  allowedTypes={["pdf", "doc", "docx", "jpg", "jpeg", "png"]}
+                  maxSize={10}
+                  buttonText="Upload Medical Documents"
+                  multiple={true}
+                />
+                <p className="text-sm text-gray-500 mt-2">
+                  Upload medical reports, certificates, or other supporting
+                  documents. Supported formats: PDF, DOC, DOCX, JPG, PNG • Max
+                  10MB per file
+                </p>
+              </div>
+            </Form.Item>
+          )}
+
           <Form.Item>
             <Space>
               <Button
@@ -398,6 +635,45 @@ export default function Approvals() {
             </Space>
           </Form.Item>
         </Form>
+      </Modal>
+
+      {/* File Preview Modal */}
+      <Modal
+        title={`Preview: ${previewFile?.originalFileName || "File"}`}
+        open={isPreviewVisible}
+        onCancel={() => setIsPreviewVisible(false)}
+        footer={[
+          <Button
+            key="download"
+            icon={<DownloadOutlined />}
+            onClick={() => handleFileDownload(previewFile)}
+          >
+            Download
+          </Button>,
+          <Button key="close" onClick={() => setIsPreviewVisible(false)}>
+            Close
+          </Button>,
+        ]}
+        width={800}
+        bodyStyle={{ padding: 0 }}
+      >
+        {previewFile && (
+          <div style={{ height: "600px", width: "100%" }}>
+            {previewFile.fileType?.includes("image") ? (
+              <img
+                src={fileService.getFilePreviewUrl(previewFile.fileName)}
+                alt={previewFile.originalFileName}
+                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+              />
+            ) : (
+              <iframe
+                src={fileService.getFilePreviewUrl(previewFile.fileName)}
+                title={previewFile.originalFileName}
+                style={{ width: "100%", height: "100%", border: "none" }}
+              />
+            )}
+          </div>
+        )}
       </Modal>
     </div>
   );

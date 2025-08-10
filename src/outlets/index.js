@@ -5,11 +5,13 @@ export { default as Hospitals } from "./admin/hospitals";
 export { default as Claim } from "./admin/claim";
 export { default as Reports } from "./admin/reports";
 export { default as Files } from "./admin/files";
+export { default as FileDemo } from "./admin/fileDemo";
 export { default as Feedbacks } from "./admin/feedbacks";
 
 // Hospital
 export { default as HspDashboard } from "./hospital/dashboard";
 export { default as Approvals } from "./hospital/approvals";
+export { default as HospitalReports } from "./hospital/reports";
 
 // Driver
 export { default as DrHome } from "./driver/home";

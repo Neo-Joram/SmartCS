@@ -1,25 +1,24 @@
 import {
+  AlertOutlined,
+  CarOutlined,
+  FileTextOutlined,
+  MedicineBoxOutlined,
+} from "@ant-design/icons";
+import {
+  Alert,
   Button,
+  Card,
   DatePicker,
-  Flex,
   Form,
   Input,
   message,
-  Select,
-  Card,
-  Alert,
+  Select
 } from "antd";
-import {
-  FileTextOutlined,
-  AlertOutlined,
-  CarOutlined,
-  MedicineBoxOutlined,
-} from "@ant-design/icons";
-import React, { useContext, useState } from "react";
-import { AppContext } from "../appProvider";
-import UploadFile from "./uploadFile";
-import { API_ENDPOINTS } from "../config/api";
 import moment from "moment";
+import { useContext, useState } from "react";
+import { AppContext } from "../appProvider";
+import { API_ENDPOINTS } from "../config/api";
+import UploadFile from "./uploadFile";
 
 const { TextArea } = Input;
 export default function NewClaim() {
@@ -27,10 +26,13 @@ export default function NewClaim() {
   const { postData, user, isLoading } = useContext(AppContext);
   const [fileList, setFileList] = useState([]);
   const [selectedType, setSelectedType] = useState(null);
-  const fileNames = fileList.map((file) => file.name);
+  // Extract file info from the new upload system
+  const uploadedFileIds = fileList
+    .filter((file) => file.response?.id)
+    .map((file) => file.response.id);
 
   const onFinish = async (values) => {
-    if (fileNames.length === 0) {
+    if (uploadedFileIds.length === 0) {
       message.warning("Please upload at least one evidence file");
       return;
     }
@@ -38,7 +40,7 @@ export default function NewClaim() {
     try {
       const claimData = {
         ...values,
-        evidences: fileNames,
+        evidences: uploadedFileIds, // Store file IDs instead of names
         user: user,
         status: "PENDING",
         createdAt: new Date().toISOString(),
@@ -136,21 +138,8 @@ export default function NewClaim() {
                 placeholder="Select claim type"
                 onChange={setSelectedType}
                 className="w-full"
-              >
-                {claimType.map((type) => (
-                  <Select.Option key={type.value} value={type.value}>
-                    <div className="flex items-center gap-2">
-                      {type.icon}
-                      <div>
-                        <div className="font-medium">{type.label}</div>
-                        <div className="text-xs text-gray-500">
-                          {type.description}
-                        </div>
-                      </div>
-                    </div>
-                  </Select.Option>
-                ))}
-              </Select>
+                options={claimType}
+              />
             </Form.Item>
 
             <Form.Item
@@ -227,10 +216,17 @@ export default function NewClaim() {
             ]}
           >
             <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
-              <UploadFile setFileList={setFileList} />
+              <UploadFile
+                setFileList={setFileList}
+                category="evidence"
+                allowedTypes={["jpg", "jpeg", "png", "pdf", "doc", "docx"]}
+                maxSize={5}
+                buttonText="Upload Evidence Files"
+                multiple={true}
+              />
               <p className="text-sm text-gray-500 mt-2">
                 Upload photos, documents, or other evidence related to your
-                claim. Supported formats: JPG, PNG, PDF, DOC
+                claim. Supported formats: JPG, PNG, PDF, DOC • Max 5MB per file
               </p>
             </div>
           </Form.Item>

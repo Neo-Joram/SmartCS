@@ -125,16 +125,22 @@ export default function LandingPage() {
   }
 
   return (
-    <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-white'}`}>
+    <div className={`min-h-screen ${isDarkMode ? "bg-gray-900" : "bg-white"}`}>
       {/* Navigation */}
-      <nav className={`fixed top-0 w-full ${isDarkMode ? 'bg-gray-900/90 border-gray-700' : 'bg-white/90 border-gray-100'} backdrop-blur-md z-50 border-b`}>
+      <nav
+        className={`fixed top-0 w-full ${
+          isDarkMode
+            ? "bg-gray-900/90 border-gray-700"
+            : "bg-white/90 border-gray-100"
+        } backdrop-blur-md z-50 border-b`}
+      >
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg">
                 <IssuesCloseOutlined className="text-xl text-white" />
               </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb:hidden">
                 SmartClaimSystem
               </span>
             </div>
@@ -143,7 +149,11 @@ export default function LandingPage() {
               <Button
                 type="text"
                 onClick={handleSignIn}
-                className={`${isDarkMode ? 'text-gray-300 hover:text-blue-400' : 'text-gray-600 hover:text-blue-600'}`}
+                className={`${
+                  isDarkMode
+                    ? "text-gray-300 hover:text-blue-400"
+                    : "text-gray-600 hover:text-blue-600"
+                }`}
               >
                 Sign In
               </Button>
@@ -160,13 +170,23 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero Section */}
-      <section className={`pt-32 pb-28 text-center px-4 ${isDarkMode ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900' : 'bg-gradient-to-br from-blue-50 via-white to-purple-50'}`}>
+      <section
+        className={`pt-32 pb-28 text-center px-4 ${
+          isDarkMode
+            ? "bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900"
+            : "bg-gradient-to-br from-blue-50 via-white to-purple-50"
+        }`}
+      >
         <h1 className="text-5xl md:text-6xl font-bold mb-4 animate-fadeInUp">
-          <span className="animate-gradient bg-gradient-to-r from-blue-400 via-purple-600 to-blue-800 bg-clip-text text-transparent">
+          <span className="animate-gradient bg-gradient-to-r from-blue-400 via-purple-600 to-blue-800 bg-clip-text text-transparent mb:text-3xl">
             Transforming Transport Claims in Rwanda
           </span>
         </h1>
-        <p className={`text-xl md:text-2xl ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} mb-8 max-w-3xl mx-auto animate-fadeInUp`}>
+        <p
+          className={`md:text-2xl ${
+            isDarkMode ? "text-gray-300" : "text-gray-600"
+          } mb-8 max-w-3xl mx-auto animate-fadeInUp`}
+        >
           SmartClaimSystem enhances RURA's transport regulation through
           efficient claim handling, emergency verification, and driver-passenger
           transparency.
@@ -192,10 +212,20 @@ export default function LandingPage() {
       </section>
 
       {/* Features Section */}
-      <section className={`py-20 ${isDarkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
+      <section className={`py-20 ${isDarkMode ? "bg-gray-800" : "bg-gray-50"}`}>
         <div className="max-w-7xl mx-auto px-4 text-center">
-          <h2 className={`text-4xl font-bold mb-6 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Why SmartClaimSystem?</h2>
-          <p className={`text-xl ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} max-w-2xl mx-auto mb-12`}>
+          <h2
+            className={`text-4xl font-bold mb-6 ${
+              isDarkMode ? "text-white" : "text-gray-900"
+            }  mb:text-3xl`}
+          >
+            Why SmartClaimSystem?
+          </h2>
+          <p
+            className={`text-xl ${
+              isDarkMode ? "text-gray-300" : "text-gray-600"
+            } max-w-2xl mx-auto mb-12`}
+          >
             Addressing inefficiencies and enabling digital transformation across
             Rwanda’s public transport regulation.
           </p>
@@ -216,7 +246,7 @@ export default function LandingPage() {
       {/* Testimonials */}
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4">
-          <h2 className="text-4xl font-bold text-center mb-12">
+          <h2 className="text-4xl font-bold text-center mb-12 mb:text-3xl">
             What Users Say
           </h2>
           <Row gutter={[32, 32]}>
@@ -239,9 +269,9 @@ export default function LandingPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-20 bg-blue-50 text-center">
+      <section className="py-20 bg-blue-50 dark:bg-gray-800 text-center">
         <div className="max-w-3xl mx-auto px-4">
-          <h2 className="text-4xl font-bold mb-6">
+          <h2 className="text-4xl font-bold mb-6 mb:text-3xl">
             Ready to modernize transport compliance?
           </h2>
           <p className="text-lg text-gray-600 mb-6">

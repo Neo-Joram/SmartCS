@@ -4,10 +4,10 @@
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
+  ExportOutlined,
   FileTextOutlined,
   IssuesCloseOutlined,
   ReloadOutlined,
-  ExportOutlined,
 } from "@ant-design/icons";
 import {
   Badge,
@@ -19,11 +19,10 @@ import {
   message,
   Modal,
   Select,
-  Skeleton,
   Space,
   Statistic,
   Table,
-  Tabs,
+  Tabs
 } from "antd";
 import moment from "moment";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -34,7 +33,7 @@ import { API_ENDPOINTS } from "../../config/api";
 
 export default function ClaimManagementPage() {
   const { showDrawer } = useOutletContext();
-  const { fetchData, putData, deleteData, isLoading, user } =
+  const { fetchData, putData,  isLoading, user } =
     useContext(AppContext);
   const [form] = Form.useForm();
   const [payload, setPayload] = useState([]);
@@ -180,6 +179,7 @@ export default function ClaimManagementPage() {
     // Set up polling for real-time updates
     const interval = setInterval(fetchClaims, 30000); // Poll every 30 seconds
     return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const OperationsSlot = {

@@ -1,5 +1,8 @@
 import {
   CheckCircleOutlined,
+  DownloadOutlined,
+  EyeOutlined,
+  FileOutlined,
   LoadingOutlined,
   SmileOutlined,
 } from "@ant-design/icons";
@@ -8,17 +11,18 @@ import {
   Collapse,
   Form,
   Input,
+  List,
   message,
   Modal,
   Radio,
   Rate,
-  Steps,
+  Steps
 } from "antd";
-import React, { useContext, useState } from "react";
 import moment from "moment";
-import { Link } from "react-router-dom";
+import { useContext, useEffect, useState } from "react";
 import { AppContext } from "../appProvider";
 import { API_ENDPOINTS } from "../config/api";
+import { fileService } from "../services/fileService";
 
 const { TextArea } = Input;
 export default function ClaimReview({ claim }) {
@@ -27,6 +31,9 @@ export default function ClaimReview({ claim }) {
   const [claimDetails, setClaimDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [form] = Form.useForm();
+  const [claimFiles, setClaimFiles] = useState([]);
+  const [previewFile, setPreviewFile] = useState(null);
+  const [isPreviewVisible, setIsPreviewVisible] = useState(false);
 
   // Get real claim data or fallback to passed item
   const item = claimDetails ||
@@ -43,8 +50,69 @@ export default function ClaimReview({ claim }) {
       resolveFiles: [],
     };
 
+  // Load claim files
+  const loadClaimFiles = async (claimId) => {
+    try {
+      const files = await fileService.getFilesByClaimId(claimId);
+      // Process files to ensure proper structure
+      const processedFiles = files.map((file) => ({
+        id: file.id,
+        originalFileName: file.originalFileName, // Use real filename from backend
+        fileName: file.fileName,
+        fileSize: file.fileSize,
+        fileType: file.fileType,
+        category: file.category,
+        uploadedAt: file.uploadedAt,
+        filePath: file.filePath,
+        uploadedBy: file.uploadedBy,
+      }));
+      setClaimFiles(processedFiles);
+    } catch (error) {
+      console.error("Error loading claim files:", error);
+      setClaimFiles([]);
+    }
+  };
+
+  // Handle file preview
+  const handleFilePreview = (file) => {
+    setPreviewFile(file);
+    setIsPreviewVisible(true);
+  };
+
+    // Handle file download using filename-based approach
+    const handleFileDownload = async (file) => {
+      if (!file || !file.fileName) {
+        message.error("Invalid file data - missing filename");
+        return;
+      }
+  
+      try {
+        await fileService.downloadFile(file.id, file.fileName);
+        message.success(`Downloaded ${file.originalFileName || file.fileName}`);
+      } catch (error) {
+        console.error("Error downloading file:", error);
+        message.error("Failed to download file");
+      }
+    };
+  
+
+  // Check if file can be previewed
+  const canPreview = (fileType) => {
+    const previewableTypes = [
+      "pdf",
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/gif",
+      "text/plain",
+    ];
+    return previewableTypes.some((type) =>
+      fileType?.toLowerCase().includes(type)
+    );
+  };
+
   // Fetch detailed claim data when component mounts
-  React.useEffect(() => {
+  useEffect(() => {
     const fetchClaimDetails = async () => {
       const claimId = claim?.item?.id || claim?.id;
       if (claimId) {
@@ -55,6 +123,8 @@ export default function ClaimReview({ claim }) {
           );
           if (response) {
             setClaimDetails(response);
+            // Load files after getting claim details
+            await loadClaimFiles(claimId);
           }
         } catch (error) {
           console.error("Failed to fetch claim details:", error);
@@ -288,48 +358,79 @@ export default function ClaimReview({ claim }) {
             key: "1",
             label: "Claim evidences",
             children: (
-              <ul className="p-3 bg-slate-50 space-y-3">
-                {item.evidenceFiles && item.evidenceFiles.length > 0 ? (
-                  item.evidenceFiles.map((evidence, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      <span className="text-blue-500">📎</span>
-                      <Link
-                        to={evidence.url || "#evidence"}
-                        target="_blank"
-                        className="text-blue-600 hover:underline"
+              <div className="p-3 bg-slate-50">
+                {claimFiles.filter((f) => f.category === "evidence").length >
+                0 ? (
+                  <List
+                    size="small"
+                    dataSource={claimFiles.filter(
+                      (f) => f.category === "evidence"
+                    )}
+                    renderItem={(file) => (
+                      <List.Item
+                        actions={[
+                          <Button
+                            type="text"
+                            size="small"
+                            icon={<DownloadOutlined />}
+                            onClick={() => handleFileDownload(file)}
+                            title={
+                              file.filePath?.startsWith("legacy/")
+                                ? "Legacy file - download not available"
+                                : "Download"
+                            }
+                            disabled={file.filePath?.startsWith("legacy/")}
+                          >
+                            Download
+                          </Button>
+                        ].filter(Boolean)}
                       >
-                        {evidence.fileName ||
-                          evidence.originalName ||
-                          `Evidence ${index + 1}`}
-                      </Link>
-                      <span className="text-xs text-gray-500">
-                        (
-                        {evidence.fileSize
-                          ? `${(evidence.fileSize / 1024).toFixed(1)}KB`
-                          : "Size unknown"}
-                        )
-                      </span>
-                    </li>
-                  ))
-                ) : item.evidences && item.evidences.length > 0 ? (
-                  item.evidences.map((evidence, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      <span className="text-blue-500">📎</span>
-                      <Link
-                        to="#evidence"
-                        target="_blank"
-                        className="text-blue-600 hover:underline"
-                      >
-                        {evidence}
-                      </Link>
-                    </li>
-                  ))
+                        <List.Item.Meta
+                          avatar={<FileOutlined />}
+                          title={
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "8px",
+                              }}
+                            >
+                              {file.originalFileName}
+                              {file.filePath?.startsWith("legacy/") && (
+                                <span
+                                  style={{
+                                    fontSize: "10px",
+                                    backgroundColor: "#faad14",
+                                    color: "white",
+                                    padding: "2px 6px",
+                                    borderRadius: "4px",
+                                    fontWeight: "bold",
+                                  }}
+                                >
+                                  LEGACY
+                                </span>
+                              )}
+                            </div>
+                          }
+                          description={
+                            file.filePath?.startsWith("legacy/")
+                              ? "Legacy file from old system • Download not available"
+                              : `${fileService.formatFileSize(
+                                  file.fileSize
+                                )} • ${new Date(
+                                  file.uploadedAt
+                                ).toLocaleDateString()} • ${file.fileType}`
+                          }
+                        />
+                      </List.Item>
+                    )}
+                  />
                 ) : (
-                  <li className="text-gray-500 italic">
+                  <div className="text-gray-500 italic text-center py-4">
                     No evidence files provided
-                  </li>
+                  </div>
                 )}
-              </ul>
+              </div>
             ),
           },
         ]}
@@ -342,65 +443,130 @@ export default function ClaimReview({ claim }) {
             key: "1",
             label: "Resolution files",
             children: (
-              <ul className="p-3 bg-slate-50 space-y-3">
-                {item.resolutionFiles && item.resolutionFiles.length > 0 ? (
-                  item.resolutionFiles.map((resolveFile, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      <span className="text-green-500">📋</span>
-                      <Link
-                        to={resolveFile.url || "#resolveFile"}
-                        target="_blank"
-                        className="text-green-600 hover:underline"
+              <div className="p-3 bg-slate-50">
+                {claimFiles.filter((f) => f.category === "resolution").length >
+                0 ? (
+                  <List
+                    size="small"
+                    dataSource={claimFiles.filter(
+                      (f) => f.category === "resolution"
+                    )}
+                    renderItem={(file) => (
+                      <List.Item
+                        actions={[
+                          <Button
+                            type="text"
+                            size="small"
+                            icon={<DownloadOutlined />}
+                            onClick={() => handleFileDownload(file)}
+                            title={
+                              file.filePath?.startsWith("legacy/")
+                                ? "Legacy file - download not available"
+                                : "Download"
+                            }
+                            disabled={file.filePath?.startsWith("legacy/")}
+                          >
+                            Download
+                          </Button>,
+                        ].filter(Boolean)}
                       >
-                        {resolveFile.fileName ||
-                          resolveFile.originalName ||
-                          `Resolution ${index + 1}`}
-                      </Link>
-                      <span className="text-xs text-gray-500">
-                        (
-                        {resolveFile.fileSize
-                          ? `${(resolveFile.fileSize / 1024).toFixed(1)}KB`
-                          : "Size unknown"}
-                        )
-                      </span>
-                    </li>
-                  ))
-                ) : item.resolveFiles && item.resolveFiles.length > 0 ? (
-                  item.resolveFiles.map((resolveFile, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      <span className="text-green-500">📋</span>
-                      <Link
-                        to="#resolveFile"
-                        target="_blank"
-                        className="text-green-600 hover:underline"
-                      >
-                        {resolveFile}
-                      </Link>
-                    </li>
-                  ))
+                        <List.Item.Meta
+                          avatar={<FileOutlined style={{ color: "#52c41a" }} />}
+                          title={file.originalFileName}
+                          description={`${fileService.formatFileSize(
+                            file.fileSize
+                          )} • ${new Date(
+                            file.uploadedAt
+                          ).toLocaleDateString()} • ${file.fileType}`}
+                        />
+                      </List.Item>
+                    )}
+                  />
                 ) : (
-                  <li className="text-gray-500 italic">
+                  <div className="text-gray-500 italic text-center py-4">
                     {item.status === "APPROVED" || item.status === "REJECTED"
                       ? "No resolution files available yet"
                       : "Resolution files will appear here once the claim is processed"}
-                  </li>
+                  </div>
                 )}
-              </ul>
+              </div>
             ),
           },
         ]}
       />
+
+      {/* Hospital Documents Section */}
+      {claimFiles.filter((f) => f.category === "hospital_document").length >
+        0 && (
+        <Collapse
+          size="small"
+          expandIconPosition="end"
+          items={[
+            {
+              key: "1",
+              label: "Hospital documents",
+              children: (
+                <div className="p-3 bg-slate-50">
+                  <List
+                    size="small"
+                    dataSource={claimFiles.filter(
+                      (f) => f.category === "hospital_document"
+                    )}
+                    renderItem={(file) => (
+                      <List.Item
+                        actions={[
+                          canPreview(file.fileType) &&
+                            !file.filePath?.startsWith("legacy/") && (
+                              <Button
+                                type="text"
+                                size="small"
+                                icon={<EyeOutlined />}
+                                onClick={() => handleFilePreview(file)}
+                                title="Preview"
+                              >
+                                Preview
+                              </Button>
+                            ),
+                          <Button
+                            type="text"
+                            size="small"
+                            icon={<DownloadOutlined />}
+                            onClick={() => handleFileDownload(file)}
+                            title={
+                              file.filePath?.startsWith("legacy/")
+                                ? "Legacy file - download not available"
+                                : "Download"
+                            }
+                            disabled={file.filePath?.startsWith("legacy/")}
+                          >
+                            Download
+                          </Button>,
+                        ].filter(Boolean)}
+                      >
+                        <List.Item.Meta
+                          avatar={<FileOutlined style={{ color: "#1890ff" }} />}
+                          title={file.originalFileName}
+                          description={`${fileService.formatFileSize(
+                            file.fileSize
+                          )} • ${new Date(
+                            file.uploadedAt
+                          ).toLocaleDateString()} • ${file.fileType}`}
+                        />
+                      </List.Item>
+                    )}
+                  />
+                </div>
+              ),
+            },
+          ]}
+        />
+      )}
 
       <div className="sticky bottom-0 bg-white border-t mt-6 p-4 -mx-4 -mb-6">
         <div className="flex gap-2 justify-end">
           <Button onClick={showModal} type="primary" size="small">
             Send Feedback
           </Button>
-          {item.status === "APPROVED" && (
-            <Button type="default" size="small">
-              View Compensation
-            </Button>
-          )}
         </div>
       </div>
 
@@ -452,6 +618,45 @@ export default function ClaimReview({ claim }) {
             />
           </Form.Item>
         </Form>
+      </Modal>
+
+      {/* File Preview Modal */}
+      <Modal
+        title={`Preview: ${previewFile?.originalFileName || "File"}`}
+        open={isPreviewVisible}
+        onCancel={() => setIsPreviewVisible(false)}
+        footer={[
+          <Button
+            key="download"
+            icon={<DownloadOutlined />}
+            onClick={() => handleFileDownload(previewFile)}
+          >
+            Download
+          </Button>,
+          <Button key="close" onClick={() => setIsPreviewVisible(false)}>
+            Close
+          </Button>,
+        ]}
+        width={800}
+        bodyStyle={{ padding: 0 }}
+      >
+        {previewFile && (
+          <div style={{ height: "600px", width: "100%" }}>
+            {previewFile.fileType?.includes("image") ? (
+              <img
+                src={fileService.getFilePreviewUrl(previewFile.fileName)}
+                alt={previewFile.originalFileName}
+                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+              />
+            ) : (
+              <iframe
+                src={fileService.getFilePreviewUrl(previewFile.fileName)}
+                title={previewFile.originalFileName}
+                style={{ width: "100%", height: "100%", border: "none" }}
+              />
+            )}
+          </div>
+        )}
       </Modal>
     </div>
   );

@@ -12,7 +12,9 @@ import {
   DrProfile,
   Feedbacks,
   Files,
+  FileDemo,
   GiveFeedback,
+  HospitalReports,
   Hospitals,
   HspDashboard,
   Overview,
@@ -45,6 +47,7 @@ function App() {
               <Route path="hospitals" element={<Hospitals />} />
               <Route path="claims" element={<Claim />} />
               <Route path="files" element={<Files />} />
+              <Route path="file-demo" element={<FileDemo />} />
               <Route path="reports" element={<Reports />} />
               <Route path="feedbacks" element={<Feedbacks />} />
             </Route>
@@ -55,6 +58,7 @@ function App() {
               <Route index element={<HspDashboard />} />
               <Route path="home" element={<HspDashboard />} />
               <Route path="approvals" element={<Approvals />} />
+              <Route path="reports" element={<HospitalReports />} />
             </Route>
           )}
 

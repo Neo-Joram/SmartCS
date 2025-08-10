@@ -1,18 +1,108 @@
-import { Button, Collapse, Flex, Form, Input, message, Tag } from "antd";
+import { DownloadOutlined, EyeOutlined, FileOutlined } from "@ant-design/icons";
+import {
+  Button,
+  Collapse,
+  Flex,
+  Form,
+  Input,
+  List,
+  message,
+  Modal,
+  Tag,
+} from "antd";
 import TextArea from "antd/es/input/TextArea";
-import React, { useContext, useState } from "react";
-import { Link } from "react-router-dom";
-import UploadFile from "./uploadFile";
+import React, { useContext, useEffect, useState } from "react";
 import { AppContext } from "../appProvider";
 import { API_ENDPOINTS } from "../config/api";
+import { fileService } from "../services/fileService";
+import UploadFile from "./uploadFile";
 
 export default function ClaimWork({ claim }) {
   const [internalTitleForm] = Form.useForm();
   const [resolutionForm] = Form.useForm();
   const { putData, fetchHospitalData } = useContext(AppContext);
   const [fileList, setFileList] = useState([]);
+  const [existingFiles, setExistingFiles] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitBtnRef = React.useRef(null);
+
+  // Load files from API - real files with proper structure
+  const loadExistingFiles = async () => {
+    if (!claim?.id) {
+      setExistingFiles([]);
+      return;
+    }
+
+    try {
+      const files = await fileService.getFilesByClaimId(claim.id);
+
+      // Process files to ensure proper structure
+      const processedFiles = files.map((file) => ({
+        id: file.id,
+        originalFileName: file.originalFileName, // Use real filename from backend
+        fileName: file.fileName,
+        fileSize: file.fileSize,
+        fileType: file.fileType,
+        category: file.category,
+        uploadedAt: file.uploadedAt,
+        filePath: file.filePath,
+        uploadedBy: file.uploadedBy,
+      }));
+
+      setExistingFiles(processedFiles);
+    } catch (error) {
+      console.error("ClaimWork: Error loading files:", error);
+      setExistingFiles([]);
+    }
+  };
+
+  const [previewFile, setPreviewFile] = useState(null);
+  const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+
+  // Handle file download using filename-based approach
+  const handleFileDownload = async (file) => {
+    if (!file || !file.fileName) {
+      message.error("Invalid file data - missing filename");
+      return;
+    }
+
+    try {
+      await fileService.downloadFile(file.id, file.fileName);
+      message.success(`Downloaded ${file.originalFileName || file.fileName}`);
+    } catch (error) {
+      console.error("Error downloading file:", error);
+      message.error("Failed to download file");
+    }
+  };
+
+  // Handle file preview
+  const handleFilePreview = (file) => {
+    setPreviewFile(file);
+    setIsPreviewVisible(true);
+  };
+
+  // Check if file can be previewed
+  const canPreview = (fileType) => {
+    const previewableTypes = [
+      "pdf",
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/gif",
+      "text/plain",
+    ];
+    return previewableTypes.some((type) =>
+      fileType?.toLowerCase().includes(type)
+    );
+  };
+
+  // Load files when component mounts or claim changes
+  useEffect(() => {
+    if (claim?.id) {
+      loadExistingFiles();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claim?.id]);
 
   // Handle internal title save
   const handleInternalTitleSave = async (values) => {
@@ -183,21 +273,79 @@ export default function ClaimWork({ claim }) {
                 key: "1",
                 label: "Claim evidences",
                 children: (
-                  <ul className="p-3 bg-slate-50 space-y-3">
-                    {claim?.evidences?.length > 0 ? (
-                      claim.evidences.map((evidence, index) => (
-                        <li key={index}>
-                          <Link to={"#evidence"} target="_blank">
-                            {evidence}
-                          </Link>
-                        </li>
-                      ))
+                  <div className="p-3 bg-slate-50">
+                    {existingFiles.filter((f) => f.category === "evidence")
+                      .length > 0 ? (
+                      <List
+                        size="small"
+                        dataSource={existingFiles.filter(
+                          (f) => f.category === "evidence"
+                        )}
+                        renderItem={(file) => (
+                          <List.Item
+                            actions={[
+                              <Button
+                                type="text"
+                                size="small"
+                                icon={<DownloadOutlined />}
+                                onClick={() => handleFileDownload(file)}
+                                title={
+                                  file.filePath?.startsWith("legacy/")
+                                    ? "Legacy file - download not available"
+                                    : "Download"
+                                }
+                                disabled={file.filePath?.startsWith("legacy/")}
+                              >
+                                Download
+                              </Button>,
+                            ].filter(Boolean)}
+                          >
+                            <List.Item.Meta
+                              avatar={<FileOutlined />}
+                              title={
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                  }}
+                                >
+                                  {file.originalFileName}
+                                  {file.filePath?.startsWith("legacy/") && (
+                                    <span
+                                      style={{
+                                        fontSize: "10px",
+                                        backgroundColor: "#faad14",
+                                        color: "white",
+                                        padding: "2px 6px",
+                                        borderRadius: "4px",
+                                        fontWeight: "bold",
+                                      }}
+                                    >
+                                      LEGACY
+                                    </span>
+                                  )}
+                                </div>
+                              }
+                              description={
+                                file.filePath?.startsWith("legacy/")
+                                  ? "Legacy file from old system • Download not available"
+                                  : `${fileService.formatFileSize(
+                                      file.fileSize
+                                    )} • ${new Date(
+                                      file.uploadedAt
+                                    ).toLocaleDateString()} • ${file.fileType}`
+                              }
+                            />
+                          </List.Item>
+                        )}
+                      />
                     ) : (
-                      <li className="text-gray-500 italic">
-                        No evidences provided
-                      </li>
+                      <div className="text-gray-500 italic text-center py-4">
+                        No evidence files uploaded
+                      </div>
                     )}
-                  </ul>
+                  </div>
                 ),
               },
             ]}
@@ -230,26 +378,66 @@ export default function ClaimWork({ claim }) {
                         {claim?.description || "No review description"}
                       </span>
 
-                      <ul className="p-3 space-y-3">
-                        <span className="text-lg">Attachments</span>
-                        {claim?.evidences?.length > 0 ? (
-                          claim.evidences.map((evidence, index) => (
-                            <li key={index}>
-                              <Link
-                                to={"#evidence"}
-                                target="_blank"
-                                variant="link"
+                      <div className="space-y-3">
+                        <span className="text-lg font-semibold">
+                          Hospital Attachments
+                        </span>
+                        {existingFiles.filter(
+                          (f) => f.category === "hospital_document"
+                        ).length > 0 ? (
+                          <List
+                            size="small"
+                            bordered
+                            dataSource={existingFiles.filter(
+                              (f) => f.category === "hospital_document"
+                            )}
+                            renderItem={(file) => (
+                              <List.Item
+                                actions={[
+                                  canPreview(file.fileType) && (
+                                    <Button
+                                      type="text"
+                                      size="small"
+                                      icon={<EyeOutlined />}
+                                      onClick={() => handleFilePreview(file)}
+                                      title="Preview"
+                                    >
+                                      Preview
+                                    </Button>
+                                  ),
+                                  <Button
+                                    type="text"
+                                    size="small"
+                                    icon={<DownloadOutlined />}
+                                    onClick={() => handleFileDownload(file)}
+                                    title="Download"
+                                  >
+                                    Download
+                                  </Button>,
+                                ].filter(Boolean)}
                               >
-                                {evidence}
-                              </Link>
-                            </li>
-                          ))
+                                <List.Item.Meta
+                                  avatar={
+                                    <FileOutlined
+                                      style={{ color: "#52c41a" }}
+                                    />
+                                  }
+                                  title={file.originalFileName}
+                                  description={`${fileService.formatFileSize(
+                                    file.fileSize
+                                  )} • ${new Date(
+                                    file.uploadedAt
+                                  ).toLocaleDateString()} • ${file.fileType}`}
+                                />
+                              </List.Item>
+                            )}
+                          />
                         ) : (
-                          <li className="text-gray-500 italic">
-                            No attachments
-                          </li>
+                          <div className="text-gray-500 italic text-center py-2 border rounded">
+                            No hospital attachments
+                          </div>
                         )}
-                      </ul>
+                      </div>
                     </Flex>
                   ),
                 },
@@ -264,7 +452,10 @@ export default function ClaimWork({ claim }) {
             <span className="text-lg font-semibold text-left w-full">
               Claim Operations
             </span>
-            <Button onClick={() => submitBtnRef.current.click()} disabled={isResolved || isSubmitting}>
+            <Button
+              onClick={() => submitBtnRef.current.click()}
+              disabled={isResolved || isSubmitting}
+            >
               Resolve
             </Button>
           </Flex>
@@ -274,7 +465,8 @@ export default function ClaimWork({ claim }) {
             onFinish={handleResolve}
             requiredMark="optional"
             layout="vertical"
-            className="px-2" disabled={isResolved}
+            className="px-2"
+            disabled={isResolved}
           >
             <Form.Item
               label="Resolution title"
@@ -344,8 +536,16 @@ export default function ClaimWork({ claim }) {
               />
             </Form.Item>
 
-            <Form.Item label="Attach files">
-              <UploadFile setFileList={setFileList} disabled={isSubmitting} />
+            <Form.Item label="Attach resolution files">
+              <UploadFile
+                setFileList={setFileList}
+                claimId={claim?.id}
+                category="resolution"
+                allowedTypes={["pdf", "doc", "docx", "jpg", "png", "jpeg"]}
+                maxSize={10}
+                buttonText="Upload Resolution Files"
+                disabled={isSubmitting}
+              />
             </Form.Item>
 
             <Form.Item className="hidden">
@@ -362,6 +562,45 @@ export default function ClaimWork({ claim }) {
           </Form>
         </Flex>
       </Flex>
+
+      {/* File Preview Modal */}
+      <Modal
+        title={`Preview: ${previewFile?.originalFileName || "File"}`}
+        open={isPreviewVisible}
+        onCancel={() => setIsPreviewVisible(false)}
+        footer={[
+          <Button
+            key="download"
+            icon={<DownloadOutlined />}
+            onClick={() => handleFileDownload(previewFile)}
+          >
+            Download
+          </Button>,
+          <Button key="close" onClick={() => setIsPreviewVisible(false)}>
+            Close
+          </Button>,
+        ]}
+        width={800}
+        bodyStyle={{ padding: 0 }}
+      >
+        {previewFile && (
+          <div style={{ height: "600px", width: "100%" }}>
+            {previewFile.fileType?.includes("image") ? (
+              <img
+                src={fileService.getFilePreviewUrl(previewFile.fileName)}
+                alt={previewFile.originalFileName}
+                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+              />
+            ) : (
+              <iframe
+                src={fileService.getFilePreviewUrl(previewFile.fileName)}
+                title={previewFile.originalFileName}
+                style={{ width: "100%", height: "100%", border: "none" }}
+              />
+            )}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -34,7 +34,22 @@ export const API_ENDPOINTS = {
     `${API_BASE_URL}/notifications/user/${userId}`,
 
   // Files/Upload
-  UPLOAD: `${API_BASE_URL}/upload`,
+  UPLOAD: {
+    SINGLE: `${API_BASE_URL}/upload/single`,
+    MULTIPLE: `${API_BASE_URL}/upload/multiple`,
+    DOWNLOAD: (fileId) => `${API_BASE_URL}/upload/download/${fileId}`,
+    DOWNLOAD_BY_NAME: (filename) => `${API_BASE_URL}/upload/download/${filename}`, // Updated to use the correct endpoint
+    INFO: (fileId) => `${API_BASE_URL}/upload/info/${fileId}`,
+    BY_CLAIM: (claimId) => `${API_BASE_URL}/upload/claim/${claimId}`,
+    EVIDENCE_BY_CLAIM: (claimId) =>
+      `${API_BASE_URL}/upload/claim/${claimId}/evidence`,
+    RESOLUTION_BY_CLAIM: (claimId) =>
+      `${API_BASE_URL}/upload/claim/${claimId}/resolution`,
+    BY_USER: (userId) => `${API_BASE_URL}/upload/user/${userId}`,
+    BY_CATEGORY: (category) => `${API_BASE_URL}/upload/category/${category}`,
+    DELETE: (fileId) => `${API_BASE_URL}/upload/${fileId}`,
+    ALL: `${API_BASE_URL}/upload/all`,
+  },
 
   // Statistics/Reports
   STATS: {

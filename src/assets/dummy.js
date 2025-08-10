@@ -44,15 +44,20 @@ export const adminMenu = [
     icon: <FrownOutlined style={{ fontSize: 20 }} />,
     key: "5",
   },
-  // {
-  //   label: "Resources",
-  //   link: "resources",
-  //   icon: <FileOutlined style={{ fontSize: 20 }} />,
-  //   key: "6",
-  //   children: [
-  //     { label: <Link to={"files"}>Files</Link>, link: "files", key: "8" },
-  //   ],
-  // },
+  {
+    label: "Resources",
+    link: "resources",
+    icon: <FileOutlined style={{ fontSize: 20 }} />,
+    key: "6",
+    children: [
+      { label: <Link to={"files"}>Files</Link>, link: "files", key: "8" },
+      {
+        label: <Link to={"file-demo"}>File Demo</Link>,
+        link: "file-demo",
+        key: "11",
+      },
+    ],
+  },
   {
     label: <Link to={"feedbacks"}>Feedbacks</Link>,
     link: "feedbacks",
@@ -79,6 +84,12 @@ export const hospitalMenu = [
     link: "approvals",
     icon: <CarOutlined style={{ fontSize: 20 }} />,
     key: "2",
+  },
+  {
+    label: "Reports",
+    link: "reports",
+    icon: <DotChartOutlined style={{ fontSize: 20 }} />,
+    key: "3",
   },
 ];
 

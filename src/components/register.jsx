@@ -126,6 +126,8 @@ export default function RegisterCpt(props) {
                 placeholder="phone"
                 type="tel"
                 variant="outlined"
+                showCount="true"
+                maxLength={10}
               />
             </Form.Item>
             <Form.Item
@@ -142,6 +144,8 @@ export default function RegisterCpt(props) {
                 placeholder="National ID"
                 variant="outlined"
                 type="number"
+                showCount="true"
+                maxLength={16}
               />
             </Form.Item>
           </>
